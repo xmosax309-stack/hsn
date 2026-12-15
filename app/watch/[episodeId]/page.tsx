@@ -3,6 +3,7 @@ import { getSignedVideoUrl } from "@/lib/r2";
 import { notFound } from "next/navigation";
 import { WatchClient } from "@/components/watch-client";
 import { DataLoadError } from "@/components/data-load-error";
+import { enrichFromEpisode } from "@/lib/from-season-4";
 import { isAdminSupabaseConfigured } from "@/lib/supabase/server";
 
 export const instant = false;
@@ -60,13 +61,18 @@ export default async function WatchPage({ params }: { params: Promise<{ episodeI
   }
 
   const markers = episode.episode_markers?.[0] ?? null;
+  const seasonRelation: any = episode.seasons;
+  const seasonNumber = Array.isArray(seasonRelation)
+    ? seasonRelation[0]?.season_number
+    : seasonRelation?.season_number;
+  const enriched = seasonNumber === 4 ? enrichFromEpisode(episode) : episode;
   const episodeForClient = {
     id: episode.id,
     episode_number: episode.episode_number,
-    title: episode.title,
-    description: episode.description,
+    title: enriched.title,
+    description: enriched.description,
     duration_seconds: episode.duration_seconds,
-    thumbnail_url: episode.thumbnail_url,
+    thumbnail_url: enriched.thumbnail_url,
     seasons: episode.seasons,
   };
 

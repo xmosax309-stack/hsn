@@ -139,13 +139,25 @@ textarea:focus {
 }
 
 .hero-atmosphere {
+  --hero-backdrop: url("/media/from/backdrop.jpg");
   background-color: #071018;
   background-image:
-    linear-gradient(90deg, rgba(7, 10, 15, 0.24), rgba(7, 10, 15, 0.76)),
-    linear-gradient(0deg, #070a0f 0%, transparent 50%, rgba(7, 10, 15, 0.22) 100%),
-    url("/media/night-forest.svg");
-  background-position: center, center, center 48%;
+    linear-gradient(
+      90deg,
+      rgba(7, 10, 15, 0.46) 0%,
+      rgba(7, 10, 15, 0.58) 42%,
+      rgba(7, 10, 15, 0.86) 100%
+    ),
+    linear-gradient(
+      0deg,
+      #070a0f 0%,
+      rgba(7, 10, 15, 0.42) 52%,
+      rgba(7, 10, 15, 0.32) 100%
+    ),
+    var(--hero-backdrop);
+  background-position: center, center, center 36%;
   background-size: cover;
+  background-repeat: no-repeat;
 }
 
 .poster-frame {

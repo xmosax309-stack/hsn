@@ -6,6 +6,7 @@ interface EpisodeCardProps {
   episode: {
     episode_number: number;
     title?: string | null;
+    description?: string | null;
     duration_seconds?: number | null;
     thumbnail_url?: string | null;
     id: string;
@@ -79,7 +80,9 @@ export function EpisodeCard({
             <p className="mb-1 text-[10px] font-semibold tracking-[0.2em] text-hsn-amber">
               الحلقة {String(episode.episode_number).padStart(2, "0")}
             </p>
-            <h3 className="line-clamp-1 text-lg font-bold text-white">{epTitle}</h3>
+            <h3 className="line-clamp-2 text-base font-bold leading-snug text-white sm:text-lg">
+              {epTitle}
+            </h3>
           </div>
           {durationText ? (
             <span className="mb-0.5 inline-flex shrink-0 items-center gap-1 text-xs text-white/70">
@@ -89,9 +92,16 @@ export function EpisodeCard({
           ) : null}
         </div>
       </div>
-      <p className="mt-3 text-xs text-hsn-text-dim">
-        {available ? "متاحة للمشاهدة" : "ستتوفر قريباً"}
-      </p>
+      <div className="mt-3">
+        <p className="text-xs text-hsn-text-dim">
+          {available ? "متاحة للمشاهدة" : "ستتوفر قريباً"}
+        </p>
+        {episode.description ? (
+          <p className="mt-1.5 line-clamp-2 text-xs leading-6 text-white/65">
+            {episode.description}
+          </p>
+        ) : null}
+      </div>
     </article>
   );
 }

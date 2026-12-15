@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { io } from "next/cache";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { ContinueWatchingClient } from "@/components/continue-watching-client";
+import { enrichFromEpisodeWithSeason } from "@/lib/from-season-4";
 
 export const instant = false;
 
@@ -41,7 +42,7 @@ async function ContinueWatchingContent() {
   if (user) {
     const { data, error } = await supabase
       .from("watch_progress")
-      .select(`*, episodes!inner (*)`)
+      .select(`*, episodes!inner (*, seasons (season_number))`)
       .eq("user_id", user.id)
       .order("updated_at", { ascending: false });
     if (error) {
@@ -54,7 +55,12 @@ async function ContinueWatchingContent() {
         </div>
       );
     }
-    initialProgress = data ?? [];
+    initialProgress = (data ?? []).map((item: any) => ({
+      ...item,
+      episodes: item.episodes
+        ? enrichFromEpisodeWithSeason(item.episodes)
+        : item.episodes,
+    }));
   }
 
   return (

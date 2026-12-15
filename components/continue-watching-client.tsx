@@ -6,6 +6,7 @@ import { formatDuration } from "@/lib/utils";
 import { Play } from "lucide-react";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
+import { enrichFromEpisodeWithSeason } from "@/lib/from-season-4";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 
 interface ContinueWatchingClientProps {
@@ -51,11 +52,16 @@ export function ContinueWatchingClient({
 
         const { data, error } = await supabase
           .from("episodes")
-          .select("id, title, episode_number, duration_seconds, thumbnail_url, seasons (season_number)")
+          .select("id, title, description, episode_number, duration_seconds, thumbnail_url, seasons (season_number)")
           .in("id", recent.map((item) => item.episode_id));
         if (error) throw error;
 
-        const episodesById = new Map((data ?? []).map((episode) => [episode.id, episode]));
+        const episodesById = new Map(
+          (data ?? []).map((episode) => [
+            episode.id,
+            enrichFromEpisodeWithSeason(episode),
+          ]),
+        );
         setProgress(
           recent
             .map((item) => ({ ...item, episodes: episodesById.get(item.episode_id) }))

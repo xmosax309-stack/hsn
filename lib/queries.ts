@@ -34,16 +34,34 @@ export async function getSeasons(seriesId: string): Promise<QueryResult<any[]>> 
 }
 
 export async function getEpisodesBySeason(seasonId: string): Promise<QueryResult<any[]>> {
-  if (!isAdminSupabaseConfigured()) {
-    return { data: [], error: "supabase_not_configured" };
+  if (isAdminSupabaseConfigured()) {
+    const supabase = createAdminSupabaseClient();
+    const { data, error } = await supabase
+      .from("episodes")
+      .select(`*, video_assets (is_available), episode_markers (*)`)
+      .eq("season_id", seasonId)
+      .order("episode_number", { ascending: true });
+    return { data: data || [], error: error ?? null };
   }
-  const supabase = createAdminSupabaseClient();
+
+  // Episodes are publicly readable via RLS. Without a service-role key we can
+  // still render the catalog and metadata; video_assets stays private and is
+  // reported as unavailable until the admin client is configured.
+  const supabase = clientOrNull();
+  if (!supabase) return { data: [], error: "supabase_not_configured" };
   const { data, error } = await supabase
     .from("episodes")
-    .select(`*, video_assets (is_available), episode_markers (*)`)
+    .select("*")
     .eq("season_id", seasonId)
     .order("episode_number", { ascending: true });
-  return { data: data || [], error: error ?? null };
+  return {
+    data: (data || []).map((episode: any) => ({
+      ...episode,
+      video_assets: [],
+      episode_markers: [],
+    })),
+    error: error ?? null,
+  };
 }
 
 export async function getEpisode(episodeId: string): Promise<QueryResult<any>> {

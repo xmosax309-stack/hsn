@@ -8,12 +8,18 @@ import { Carousel } from "@/components/carousel";
 import { EpisodeLoadError } from "@/components/episode-load-error";
 import { EpisodeCard } from "@/components/episode-card";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  enrichFromEpisodeWithSeason,
+  getFromHeroStyle,
+  getFromPosterUrl,
+} from "@/lib/from-season-4";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 
 interface EpisodeSummary {
   id: string;
   episode_number: number;
   title?: string | null;
+  description?: string | null;
   duration_seconds?: number | null;
   thumbnail_url?: string | null;
   available: boolean;
@@ -38,6 +44,8 @@ export function HomeClient({
   const [progressLoading, setProgressLoading] = useState(true);
   const [progressError, setProgressError] = useState("");
   const firstEpisode = episodes.find((episode) => episode.available);
+  const heroStyle = getFromHeroStyle(series?.backdrop_url);
+  const posterUrl = getFromPosterUrl(series);
 
   useEffect(() => {
     let active = true;
@@ -75,10 +83,15 @@ export function HomeClient({
 
           const { data: guestEpisodes, error } = await supabase
             .from("episodes")
-            .select("id, title, episode_number, duration_seconds, thumbnail_url, seasons (season_number)")
+            .select("id, title, description, episode_number, duration_seconds, thumbnail_url, seasons (season_number)")
             .in("id", recent.map((item) => item.episode_id));
           if (error) throw error;
-          const episodeById = new Map((guestEpisodes ?? []).map((episode) => [episode.id, episode]));
+          const episodeById = new Map(
+            (guestEpisodes ?? []).map((episode) => [
+              episode.id,
+              enrichFromEpisodeWithSeason(episode),
+            ]),
+          );
           if (active) {
             setContinueWatching(
               recent
@@ -91,12 +104,21 @@ export function HomeClient({
 
         const { data, error } = await supabase
           .from("watch_progress")
-          .select("episode_id, position_seconds, duration_seconds, updated_at, episodes!inner (id, title, episode_number, duration_seconds, thumbnail_url, seasons (season_number))")
+          .select("episode_id, position_seconds, duration_seconds, updated_at, episodes!inner (id, title, description, episode_number, duration_seconds, thumbnail_url, seasons (season_number))")
           .eq("user_id", user.id)
           .order("updated_at", { ascending: false })
           .limit(6);
         if (error) throw error;
-        if (active) setContinueWatching(data ?? []);
+        if (active) {
+          setContinueWatching(
+            (data ?? []).map((item: any) => ({
+              ...item,
+              episodes: item.episodes
+                ? enrichFromEpisodeWithSeason(item.episodes)
+                : item.episodes,
+            })),
+          );
+        }
       } catch {
         if (active) {
           setProgressError("تعذر تحميل سجل المشاهدة الآن. يمكنك متابعة تصفح الحلقات.");
@@ -114,7 +136,10 @@ export function HomeClient({
 
   return (
     <div className="min-h-screen">
-      <section className="hero-atmosphere relative isolate overflow-hidden">
+      <section
+        className="hero-atmosphere relative isolate overflow-hidden"
+        style={heroStyle}
+      >
         <div className="tv-home-hero container relative mx-auto flex max-w-[1600px] flex-col-reverse items-center justify-center gap-8 px-5 py-10 md:flex-row md:gap-14 md:px-8 md:py-14">
           <div className="relative z-10 w-full max-w-2xl text-center md:text-right">
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-hsn-amber/25 bg-black/65 px-4 py-2 text-xs font-semibold tracking-[0.18em] text-hsn-amber">
@@ -159,8 +184,8 @@ export function HomeClient({
           <figure className="poster-frame relative z-10 w-[70vw] max-w-[300px] shrink-0 overflow-hidden rounded-[1.4rem] border border-white/15 bg-hsn-charcoal sm:w-[58vw] sm:max-w-[350px] md:w-[32vw] md:max-w-[390px]">
             <div className="tv-aspect-poster relative aspect-[3/4]">
               <Image
-                src="/media/night-forest.svg"
-                alt="رسم أصلي لغابة ليلية من HSN"
+                src={posterUrl}
+                alt="بوستر مسلسل FROM — الموسم الرابع"
                 fill
                 loading="eager"
                 sizes="(max-width: 768px) 70vw, 390px"

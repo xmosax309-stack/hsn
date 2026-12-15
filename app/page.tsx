@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { io } from "next/cache";
 import { getSeries, getSeasons, getEpisodesBySeason } from "@/lib/queries";
+import { enrichFromEpisode } from "@/lib/from-season-4";
 import { HomeClient } from "@/components/home-client";
 
 export const instant = false;
@@ -55,16 +56,20 @@ async function HomeContent() {
   const { data: seasonEpisodes, error: episodesError } = season4
     ? await getEpisodesBySeason(season4.id)
     : { data: [], error: null };
-  const episodes = (seasonEpisodes ?? []).map((episode: any) => ({
-    id: episode.id,
-    episode_number: episode.episode_number,
-    title: episode.title,
-    duration_seconds: episode.duration_seconds,
-    thumbnail_url: episode.thumbnail_url,
-    available: Array.isArray(episode.video_assets)
-      ? episode.video_assets.some((asset: { is_available: boolean }) => asset.is_available)
-      : false,
-  }));
+  const episodes = (seasonEpisodes ?? []).map((episode: any) => {
+    const enriched = enrichFromEpisode(episode);
+    return {
+      id: episode.id,
+      episode_number: episode.episode_number,
+      title: enriched.title,
+      description: enriched.description,
+      duration_seconds: episode.duration_seconds,
+      thumbnail_url: enriched.thumbnail_url,
+      available: Array.isArray(episode.video_assets)
+        ? episode.video_assets.some((asset: { is_available: boolean }) => asset.is_available)
+        : false,
+    };
+  });
 
   return (
     <HomeClient

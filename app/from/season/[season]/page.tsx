@@ -4,6 +4,11 @@ import Link from "next/link";
 import { ArrowRight, Play } from "lucide-react";
 import { EpisodeCard } from "@/components/episode-card";
 import { EpisodeLoadError } from "@/components/episode-load-error";
+import {
+  enrichFromEpisode,
+  getFromHeroStyle,
+  getFromPosterUrl,
+} from "@/lib/from-season-4";
 import { getEpisodesBySeason, getSeasons, getSeries } from "@/lib/queries";
 
 export const instant = false;
@@ -59,9 +64,15 @@ export default async function SeasonPage({ params }: SeasonPageProps) {
     );
   }
 
+  const heroStyle = getFromHeroStyle(series.backdrop_url);
+  const season4Poster = getFromPosterUrl(series);
+
   return (
     <div className="min-h-screen">
-      <section className="hero-atmosphere relative isolate overflow-hidden border-b scene-separator">
+      <section
+        className="hero-atmosphere relative isolate overflow-hidden border-b scene-separator"
+        style={heroStyle}
+      >
         <div className="tv-season-hero container relative mx-auto flex max-w-[1600px] flex-col-reverse items-center gap-8 px-5 py-10 md:flex-row md:gap-12 md:px-8 md:py-14">
           <div className="relative z-10 w-full max-w-2xl text-center md:text-right">
             <Link
@@ -100,8 +111,8 @@ export default async function SeasonPage({ params }: SeasonPageProps) {
             <div className="tv-aspect-poster relative aspect-[3/4]">
               {seasonNumber === 4 ? (
                 <Image
-                  src="/media/night-forest.svg"
-                  alt="رسم أصلي لغابة ليلية من HSN"
+                  src={season4Poster}
+                  alt="بوستر مسلسل FROM — الموسم الرابع"
                   fill
                   loading="eager"
                   sizes="(max-width: 768px) 56vw, 265px"
@@ -139,14 +150,16 @@ export default async function SeasonPage({ params }: SeasonPageProps) {
               const available = Array.isArray(episode.video_assets)
                 ? episode.video_assets.some((asset: { is_available: boolean }) => asset.is_available)
                 : false;
+              const enriched = seasonNumber === 4 ? enrichFromEpisode(episode) : episode;
               const card = (
                 <EpisodeCard
                   episode={{
                     id: episode.id,
                     episode_number: episode.episode_number,
-                    title: episode.title,
+                    title: enriched.title,
+                    description: enriched.description,
                     duration_seconds: episode.duration_seconds,
-                    thumbnail_url: episode.thumbnail_url,
+                    thumbnail_url: enriched.thumbnail_url,
                   }}
                   available={available}
                 />

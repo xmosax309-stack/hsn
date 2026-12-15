@@ -4,6 +4,11 @@ import Link from "next/link";
 import { ArrowLeft, ChevronRight, Play } from "lucide-react";
 import { EpisodeLoadError } from "@/components/episode-load-error";
 import { EpisodeCard } from "@/components/episode-card";
+import {
+  enrichFromEpisode,
+  getFromHeroStyle,
+  getFromPosterUrl,
+} from "@/lib/from-season-4";
 import { getEpisodesBySeason, getSeasons, getSeries } from "@/lib/queries";
 
 export const instant = false;
@@ -56,10 +61,15 @@ export default async function FromSeriesPage() {
       : false,
   );
   const firstEpisode = firstAvailable ?? null;
+  const posterUrl = getFromPosterUrl(series);
+  const heroStyle = getFromHeroStyle(series.backdrop_url);
 
   return (
     <div className="min-h-screen">
-      <section className="hero-atmosphere relative isolate overflow-hidden border-b scene-separator">
+      <section
+        className="hero-atmosphere relative isolate overflow-hidden border-b scene-separator"
+        style={heroStyle}
+      >
         <div className="tv-from-hero container relative mx-auto flex max-w-[1600px] flex-col-reverse items-center gap-8 px-5 py-12 md:flex-row md:gap-14 md:px-8">
           <div className="relative z-10 w-full max-w-2xl text-center md:text-right">
             <Link href="/" className="mb-8 inline-flex items-center gap-2 text-sm text-white/55 transition hover:text-hsn-amber">
@@ -108,8 +118,8 @@ export default async function FromSeriesPage() {
           <figure className="poster-frame relative z-10 w-[66vw] max-w-[285px] shrink-0 overflow-hidden rounded-[1.4rem] border border-white/15 bg-hsn-charcoal sm:w-[50vw] sm:max-w-[330px] md:w-[30vw] md:max-w-[370px] 2xl:max-w-[440px]">
             <div className="tv-aspect-poster relative aspect-[3/4]">
               <Image
-                src="/media/night-forest.svg"
-                alt="رسم أصلي لغابة ليلية من HSN"
+                src={posterUrl}
+                alt="بوستر مسلسل FROM — الموسم الرابع"
                 fill
                 loading="eager"
                 sizes="(max-width: 768px) 66vw, 370px"
@@ -146,6 +156,7 @@ export default async function FromSeriesPage() {
               const available = Array.isArray(episode.video_assets)
                 ? episode.video_assets.some((asset: { is_available: boolean }) => asset.is_available)
                 : false;
+              const enriched = enrichFromEpisode(episode);
 
               return (
                 <Link
@@ -157,9 +168,10 @@ export default async function FromSeriesPage() {
                     episode={{
                       id: episode.id,
                       episode_number: episode.episode_number,
-                      title: episode.title,
+                      title: enriched.title,
+                      description: enriched.description,
                       duration_seconds: episode.duration_seconds,
-                      thumbnail_url: episode.thumbnail_url,
+                      thumbnail_url: enriched.thumbnail_url,
                     }}
                     available={available}
                   />

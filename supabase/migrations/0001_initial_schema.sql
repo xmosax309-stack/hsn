@@ -204,11 +204,56 @@ CREATE POLICY "Public can view published episode markers" ON public.episode_mark
     WHERE e.id = episode_markers.episode_id AND e.is_published = TRUE AND sn.is_published = TRUE AND s.is_published = TRUE
   ));
 
-INSERT INTO public.series (slug, title, description, release_year, is_published)
-VALUES ('from', 'FROM', 'مدينة Bajo الأرض تغوص في الرعب. لا مخرج. لا سبيل للهرب. كائنات مخيفة تظهر ليلاً في مدينة محبوسة وسط الغابة.', 2022, TRUE)
+INSERT INTO public.series (slug, title, description, poster_url, backdrop_url, release_year, is_published)
+VALUES (
+  'from',
+  'FROM',
+  'مدينة Bajo الأرض تغوص في الرعب. لا مخرج. لا سبيل للهرب. كائنات مخيفة تظهر ليلاً في مدينة محبوسة وسط الغابة.',
+  '/media/from/poster.jpg',
+  '/media/from/backdrop.jpg',
+  2022,
+  TRUE
+)
 ON CONFLICT (slug) DO UPDATE SET
   title = EXCLUDED.title,
   description = EXCLUDED.description,
+  poster_url = EXCLUDED.poster_url,
+  backdrop_url = EXCLUDED.backdrop_url,
   release_year = EXCLUDED.release_year,
+  is_published = EXCLUDED.is_published,
+  updated_at = NOW();
+
+-- FROM Season 4 artwork & Arabic episode metadata (idempotent, aligned with setup.sql)
+INSERT INTO public.seasons (series_id, season_number, name, is_published)
+SELECT s.id, 4, 'الموسم 4', TRUE
+FROM public.series s
+WHERE s.slug = 'from'
+ON CONFLICT (series_id, season_number) DO UPDATE SET
+  name = EXCLUDED.name,
+  is_published = EXCLUDED.is_published,
+  updated_at = NOW();
+
+INSERT INTO public.episodes (season_id, episode_number, title, description, thumbnail_url, is_published)
+SELECT sn.id, v.episode_number, v.title, v.description, v.thumbnail_url, TRUE
+FROM public.seasons sn
+JOIN public.series s ON s.id = sn.series_id
+CROSS JOIN (
+  VALUES
+    (1, 'الوصول', 'يقلب وصول جديد أجواء البلدة رأساً على عقب، ويكافح جيد وتابيث لاستيعاب ما اكتشفاه عند شجرة الزجاجات، فيما يواجه بويد تداعيات عودة سمايلي.', '/media/from/episode-01.jpg'),
+    (2, 'الصدع', 'يهزّ اكتشاف مروّع البلدة ويزيد ثقل الحقيقة التي يحملها جيد وتابيث. يعود جيم إلى الظهور من جديد، بينما تحاول أكوستا الخروج من المدينة برفقة ماري.', '/media/from/episode-02.jpg'),
+    (3, 'نمضي بمرح', 'يحاول بويد إنقاذ أكوستا من نفسها، بينما تتعمّق جولي في قدراتها الجديدة. تُقدم تابيثا على مغامرة محفوفة بالمخاطر، وينضم فيكتور إلى إيثان في رحلة بحث عن إجابات.', '/media/from/episode-03.jpg'),
+    (4, 'عن الأساطير والوحوش', 'اكتشاف ينذر بالسوء يضع بويد ودائرته المقربة في حالة تأهّب قصوى. تبحث جولي عن وسيلة للتحكم في قدراتها الجديدة، فيما تعاني سارة مجدداً من أصوات تعذّبها في رأسها.', '/media/from/episode-04.jpg'),
+    (5, 'يا لها من رحلة غريبة طويلة', 'ينطلق بويد وجيد في رحلة يائسة ومذهلة بحثاً عن إجابات، بينما تتخذ مهمة جمع المؤونة من المستوطنة منعطفاً مرعباً.', '/media/from/episode-05.jpg'),
+    (6, 'القلب صيّاد وحيد', 'يختلف بويد وجيد حول إمكانية الثقة بالمعرفة التي تسكن عقل جيد. وفي الوقت نفسه، تصل أخبار مقلقة من المستوطنة إلى البلدة وتلقي بظلالها على الجميع.', '/media/from/episode-06.jpg'),
+    (7, 'أحسن الخطط', 'مع خروج الماضي المقلق لتابيث وجيد إلى العلن، تبدأ الأمور بالانفلات لدى أحد سكان البلدة. ويسعى بويد إلى اختبار فرضية خطيرة.', '/media/from/episode-07.jpg'),
+    (8, 'ثقل التاج', 'تبدأ معالم خطة خطيرة في التبلور، ويتضح حجم المخاطر التي يقبل بويد خوضها لإعادة الجميع إلى ديارهم. يجد فاتيما وهنري نفسيهما أمام مفترقين مقلقين، بينما يساعد فيكتور تابيثا وإيثان على الاستعداد للأسوأ.', '/media/from/episode-08.jpg'),
+    (9, 'الهدوء الذي يسبق', 'يقف سكان البلدة أمام مفترق طرق لم يشهدوا مثله من قبل، بينما يطلق بويد خطة جريئة ومحفوفة بالمخاطر.', '/media/from/episode-09.jpg'),
+    (10, 'إذا سقطت شجرة في الغابة…', 'تصل رحلة بويد لقيادة السكان إلى ديارهم إلى مفترق مرعب، ولن يعود أي شيء كما كان بعد الآن.', '/media/from/episode-10.jpg')
+) AS v(episode_number, title, description, thumbnail_url)
+WHERE s.slug = 'from' AND sn.season_number = 4
+ON CONFLICT (season_id, episode_number) DO UPDATE SET
+  title = EXCLUDED.title,
+  description = EXCLUDED.description,
+  thumbnail_url = EXCLUDED.thumbnail_url,
   is_published = EXCLUDED.is_published,
   updated_at = NOW();
